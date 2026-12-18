@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lapor Jalur Nataru – Dashboard Pengawas</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,Arial,sans-serif;margin:0;background:#f2f4f7;color:#1d2939}
+header{background:#1e3a5f;color:#fff;padding:18px 20px}header h1{margin:0;font-size:1.3rem}header p{margin:5px 0 0;font-size:.88rem;opacity:.9}
+nav{display:flex;gap:8px;padding:12px 20px;background:#fff;border-bottom:1px solid #e4e7ec;flex-wrap:wrap}
+nav button,.btn{padding:9px 14px;border:1px solid #d0d5dd;background:#fff;border-radius:8px;cursor:pointer;font:inherit}
+nav button.active,.btn.primary{background:#1e3a5f;color:#fff;border-color:#1e3a5f}
+main{padding:18px;max-width:1200px;margin:auto}.card,.stat{background:#fff;border-radius:12px;padding:17px;box-shadow:0 1px 3px #0000000d;margin-bottom:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.stat{text-align:center;margin:0}.stat b{display:block;font-size:1.7rem}
+label{display:block;font-size:.87rem;margin:11px 0 4px;font-weight:650}input,select,textarea{width:100%;padding:10px;border:1px solid #d0d5dd;border-radius:8px;font:inherit;background:white}textarea{min-height:85px}
+.btn{margin-top:12px}.small{font-size:.8rem;color:#667085}.hidden{display:none!important}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:850px}th,td{text-align:left;padding:9px;border-bottom:1px solid #eaecf0;vertical-align:top}th{background:#f9fafb}
+.badge{padding:3px 8px;border-radius:20px;font-size:.75rem;font-weight:700}.Baru{background:#fee4e2;color:#b42318}.Ditugaskan{background:#fef0c7;color:#93370d}.Diproses{background:#d1e9ff;color:#175cd3}.Selesai{background:#dcfae6;color:#067647}
+.urgensi-Tinggi{color:#b42318;font-weight:700}.notice{padding:10px 12px;border-radius:8px;background:#eff8ff;color:#175cd3;margin:10px 0}.danger{background:#fff1f0;color:#b42318}.actions{display:flex;gap:7px;flex-wrap:wrap}.actions select{min-width:130px}.statusline{margin-top:8px}
+@media(max-width:600px){main{padding:12px}.row{grid-template-columns:1fr}nav{padding:10px}nav button{flex:1}.card{padding:14px}}
+</style>
+</head>
+<body>
+<header><h1>Lapor Jalur Nataru</h1><p>Ruas Ciamis – Banjar – Batas Jateng – Pangandaran</p></header>
+<nav>
+<button class="tab active" data-tab="lapor">Lapor Masyarakat</button>
+<button class="tab" data-tab="dashboard">Dashboard Pengawas</button>
+<button class="tab" data-tab="pengawas">Daftar Pengawas</button>
+</nav>
+<main>
+<section id="tab-lapor">
+<div class="card">
+<h2 style="margin-top:0">Kirim Laporan</h2>
+<p class="small">Isi kondisi terkini di jalur. Laporan disimpan ke database online dan diarahkan ke pengawas wilayah melalui WhatsApp.</p>
+<form id="formLapor">
+<label>Nama (opsional)</label><input name="nama" placeholder="Nama Anda">
+<label>Nomor WhatsApp / kontak pelapor</label><input name="kontak" required placeholder="08xxxxxxxxxx">
+<label>Ruas jalur</label><select name="ruas" id="selRuas" required></select>
+<label>Jenis kejadian</label><select name="jenis" id="selJenis" required></select>
+<label>Lokasi detail (patokan, KM, desa)</label><input name="lokasi" required placeholder="Contoh: dekat Pasar Banjar, arah Pangandaran">
+<label>Tingkat urgensi</label><select name="urgensi"><option>Rendah</option><option selected>Sedang</option><option>Tinggi</option></select>
+<label>Deskripsi kondisi</label><textarea name="isi" required placeholder="Jelaskan kondisi lapangan secara singkat dan jelas"></textarea>
+<button class="btn primary" type="submit">Kirim Laporan</button><p id="pesanKirim" class="small" role="status"></p>
+<div id="waHasil" class="hidden"></div>
+</form></div></section>
+
+<section id="tab-dashboard" class="hidden">
+<div class="card"><h2 style="margin-top:0">Dashboard Pengawas</h2>
+<div class="notice">Masukkan PIN admin untuk melihat data laporan dan melakukan pembaruan. PIN dibuat di Google Apps Script.</div>
+<div class="row"><div><label>PIN admin</label><input id="adminPin" type="password" placeholder="PIN admin"></div><div style="align-self:end"><button class="btn primary" id="btnLogin">Buka Dashboard</button> <button class="btn" id="btnRefresh">Muat ulang</button></div></div>
+<p id="dashMsg" class="small"></p></div>
+<div id="dashContent" class="hidden">
+<div class="grid" style="margin-bottom:15px">
+<div class="stat"><b id="stTotal">0</b>Total laporan</div><div class="stat"><b id="stBaru">0</b>Belum ditugaskan</div><div class="stat"><b id="stProses">0</b>Dalam proses</div><div class="stat"><b id="stSelesai">0</b>Selesai</div>
+</div>
+<div class="card"><div class="row"><div><label>Filter ruas</label><select id="fRuas"><option value="">Semua ruas</option></select></div><div><label>Filter status</label><select id="fStatus"><option value="">Semua status</option><option>Baru</option><option>Ditugaskan</option><option>Diproses</option><option>Selesai</option></select></div></div>
+<div class="tablewrap"><table><thead><tr><th>Waktu / Pelapor</th><th>Ruas / Kejadian</th><th>Lokasi / Deskripsi</th><th>Urgensi</th><th>Status</th><th>Pengawas / Tindakan</th></tr></thead><tbody id="tbodyLaporan"></tbody></table></div></div>
+</div></section>
+
+<section id="tab-pengawas" class="hidden"><div class="card"><h2 style="margin-top:0">Pengawas Lapangan</h2>
+<p class="small">Pengelolaan pengawas hanya tersedia setelah PIN admin dashboard dimasukkan.</p>
+<form id="formPengawas"><div class="row"><div><label>Nama pengawas</label><input name="nama" required></div><div><label>Wilayah / pos</label><select name="pos" id="selPos"></select></div></div><label>Nomor WhatsApp pengawas</label><input name="wa" required placeholder="62812xxxxxxxx (format internasional tanpa +)"><button class="btn primary" type="submit">Tambah Pengawas</button></form>
+<div class="tablewrap"><table><thead><tr><th>Nama</th><th>Wilayah</th><th>WhatsApp</th><th>Laporan aktif</th><th>Status</th></tr></thead><tbody id="tbodyPengawas"></tbody></table></div>
+<p id="pengawasMsg" class="small"></p></div></section>
+</main>
+<script>
+/* SETELAH DEPLOY APPS SCRIPT, TEMPEL URL WEB APP DI BAWAH INI */
+const API_URL = "TEMPEL_URL_WEB_APP_APPS_SCRIPT_DI_SINI";
+const RUAS = ["Ciamis","Banjar","Batas Jateng (BTS)","Pangandaran","Lainnya"];
+const JENIS = ["Kemacetan","Jalan rusak / berlubang","Pohon tumbang / longsor","Banjir / genangan","Kecelakaan","Pungli / parkir liar","Lainnya"];
+const STATUS = ["Baru","Ditugaskan","Diproses","Selesai"];
+let laporan=[], pengawas=[], lastReport=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function fill(el,arr,all=false){el.innerHTML=(all?'<option value="">Semua</option>':'')+arr.map(x=>`<option>${esc(x)}</option>`).join('')}
+fill($("selRuas"),RUAS);fill($("selJenis"),JENIS);fill($("selPos"),RUAS);fill($("fRuas"),RUAS,true);
+function apiReady(){if(!API_URL.startsWith("https://script.google.com/")){alert("URL Apps Script belum dipasang. Buka file README untuk petunjuk konfigurasi.");return false}return true}
+function jsonp(params){return new Promise((resolve,reject)=>{const cb="cb_"+Date.now()+"_"+Math.random().toString(36).slice(2);const s=document.createElement("script");const timer=setTimeout(()=>{cleanup();reject(new Error("Koneksi timeout. Periksa URL Apps Script dan deployment."))},20000);function cleanup(){clearTimeout(timer);delete window[cb];s.remove()}window[cb]=data=>{cleanup();resolve(data)};params.callback=cb;s.src=API_URL+"?"+new URLSearchParams(params).toString();s.onerror=()=>{cleanup();reject(new Error("Tidak dapat menghubungi server Apps Script."))};document.body.appendChild(s)})}
+async function post(data){if(!apiReady())throw new Error("URL API belum dikonfigurasi");await fetch(API_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(data)});return true}
+function waLink(number,text){let n=String(number||"").replace(/\D/g,"");if(n.startsWith("0"))n="62"+n.slice(1);return n?"https://wa.me/"+n+"?text="+encodeURIComponent(text):""}
+function reportMessage(r){return `LAPORAN JALUR NATARU\nID: ${r.id}\nWaktu: ${new Date(r.waktu).toLocaleString("id-ID")}\nRuas: ${r.ruas}\nKejadian: ${r.jenis}\nLokasi: ${r.lokasi}\nUrgensi: ${r.urgensi}\nPelapor: ${r.nama}\nKontak: ${r.kontak}\nKeterangan: ${r.isi}`}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));["lapor","dashboard","pengawas"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));if(b.dataset.tab==="dashboard"&&sessionStorage.getItem("nataru_pin")){$("adminPin").value=sessionStorage.getItem("nataru_pin");loadDashboard()}});
+$("formLapor").onsubmit=async e=>{e.preventDefault();$("pesanKirim").textContent="Mengirim laporan ke server...";$("waHasil").classList.add("hidden");const f=Object.fromEntries(new FormData(e.target));const r={...f,nama:f.nama||"Anonim"};try{await post({action:"submitReport",report:r});lastReport=r;$("pesanKirim").textContent="Laporan dikirim. Sistem sedang menyimpan ke Google Sheets.";e.target.reset();setTimeout(async()=>{try{const d=await jsonp({action:"getPublicInfo"});const p=(d.pengawas||[]).find(x=>x.pos===r.ruas&&x.aktif);const target=p|| (d.pengawas||[]).find(x=>x.aktif);if(target&&target.wa){const link=waLink(target.wa,reportMessage({...r,id:"baru",waktu:new Date().toISOString()}));$("waHasil").innerHTML=`<div class="notice">Teruskan laporan ke ${esc(target.nama)} (${esc(target.pos)}).</div><a class="btn primary" href="${link}" target="_blank" rel="noopener">Kirim ke WhatsApp Pengawas</a>`;$("waHasil").classList.remove("hidden")}else{$("pesanKirim").textContent+=" Tambahkan nomor WhatsApp pengawas agar tersedia tombol penerusan."}}catch(err){$("pesanKirim").textContent+=" Data tersimpan/terkirim, tetapi info pengawas belum dapat dimuat."}},1200)}catch(err){$("pesanKirim").textContent="Gagal mengirim: "+err.message}};
+$("btnLogin").onclick=()=>{const pin=$("adminPin").value.trim();if(!pin){$("dashMsg").textContent="PIN admin wajib diisi.";return}sessionStorage.setItem("nataru_pin",pin);loadDashboard()};
+$("btnRefresh").onclick=loadDashboard;
+async function loadDashboard(){if(!apiReady())return;const pin=$("adminPin").value.trim()||sessionStorage.getItem("nataru_pin");if(!pin){$("dashMsg").textContent="Masukkan PIN admin.";return}$("dashMsg").textContent="Memuat data...";try{const d=await jsonp({action:"adminData",pin});if(!d.ok)throw new Error(d.error||"PIN tidak valid");laporan=d.laporan||[];pengawas=d.pengawas||[];sessionStorage.setItem("nataru_pin",pin);$("dashContent").classList.remove("hidden");$("dashMsg").textContent="Data berhasil dimuat.";render()}catch(e){$("dashMsg").textContent=e.message;$("dashContent").classList.add("hidden")}}
+function render(){const total=laporan.length;$("stTotal").textContent=total;$("stBaru").textContent=laporan.filter(r=>r.status==="Baru").length;$("stProses").textContent=laporan.filter(r=>["Ditugaskan","Diproses"].includes(r.status)).length;$("stSelesai").textContent=laporan.filter(r=>r.status==="Selesai").length;
+const fr=$("fRuas").value,fs=$("fStatus").value;const rows=laporan.filter(r=>(!fr||r.ruas===fr)&&(!fs||r.status===fs));$("tbodyLaporan").innerHTML=rows.length?rows.map(r=>{const opts=pengawas.filter(p=>p.aktif).map(p=>`<option value="${p.id}" ${String(p.id)===String(r.pengawasId)?"selected":""}>${esc(p.nama)} (${esc(p.pos)})</option>`).join("");return `<tr><td>${new Date(r.waktu).toLocaleString("id-ID")}<div class="small">${esc(r.nama)}<br>${esc(r.kontak)}</div></td><td><b>${esc(r.ruas)}</b><div class="small">${esc(r.jenis)}</div></td><td>${esc(r.lokasi)}<div class="small">${esc(r.isi)}</div>${r.catatan?`<div class="small">Catatan: ${esc(r.catatan)}</div>`:""}</td><td class="urgensi-${esc(r.urgensi)}">${esc(r.urgensi)}</td><td><span class="badge ${esc(r.status)}">${esc(r.status)}</span><select class="statusline" onchange="updateReport('${r.id}','status',this.value)">${STATUS.map(s=>`<option ${s===r.status?"selected":""}>${s}</option>`).join("")}</select></td><td><select onchange="updateReport('${r.id}','pengawasId',this.value)"><option value="">Belum ditugaskan</option>${opts}</select><button class="btn" onclick="addNote('${r.id}')">Catatan</button></td></tr>`}).join(""):'<tr><td colspan="6">Belum ada laporan.</td></tr>';
+$("tbodyPengawas").innerHTML=pengawas.map(p=>`<tr><td>${esc(p.nama)}</td><td>${esc(p.pos)}</td><td>${esc(p.wa)}</td><td>${laporan.filter(r=>String(r.pengawasId)===String(p.id)&&r.status!=="Selesai").length}</td><td><button class="btn" onclick="toggleSupervisor('${p.id}',${!p.aktif})">${p.aktif?"Aktif":"Nonaktif"}</button></td></tr>`).join("")}
+async function updateReport(id,field,value){try{await post({action:"updateReport",pin:sessionStorage.getItem("nataru_pin"),id,field,value});$("dashMsg").textContent="Perubahan dikirim. Memuat ulang...";setTimeout(loadDashboard,900)}catch(e){alert(e.message)}}
+async function addNote(id){const note=prompt("Catatan tindak lanjut:");if(note===null)return;try{await post({action:"updateReport",pin:sessionStorage.getItem("nataru_pin"),id,field:"catatan",value:note});setTimeout(loadDashboard,900)}catch(e){alert(e.message)}}
+$("formPengawas").onsubmit=async e=>{e.preventDefault();const pin=sessionStorage.getItem("nataru_pin");if(!pin){$("pengawasMsg").textContent="Masuk melalui Dashboard Pengawas terlebih dahulu.";return}const f=Object.fromEntries(new FormData(e.target));try{await post({action:"addSupervisor",pin,...f});e.target.reset();$("pengawasMsg").textContent="Data pengawas dikirim. Memuat ulang...";setTimeout(loadDashboard,1000)}catch(err){$("pengawasMsg").textContent=err.message}};
+async function toggleSupervisor(id,aktif){try{await post({action:"toggleSupervisor",pin:sessionStorage.getItem("nataru_pin"),id,aktif});setTimeout(loadDashboard,900)}catch(e){alert(e.message)}}
+$("fRuas").onchange=render;$("fStatus").onchange=render;
+</script></body></html>
